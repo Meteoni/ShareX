@@ -1,4 +1,4 @@
-name: ShareX Rust - classic icon x64 portable
+name: ShareX Rust v0.2.1 - classic icon x64 portable
 
 on:
   push:
@@ -16,43 +16,47 @@ jobs:
       CARGO_INCREMENTAL: '0'
       CARGO_TERM_COLOR: always
     steps:
-      - name: Checkout pinned ShareX Rust source
+      - name: Checkout ShareX Rust v0.2.1
         uses: actions/checkout@v6
         with:
           repository: ShareX/ShareX-Rust
-          ref: fcad8ff604c7f7a1862cc92be7d14d5c4a618f88
+          ref: 627a70ab401206906e086653bb52fe185df90690
           persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Restore original colored icon
+      - name: Verify version and restore original colored icon
         shell: pwsh
         run: |
+          $cargo = Get-Content Cargo.toml -Raw
+          if ($cargo -notmatch '(?s)\[workspace\.package\].*?version\s*=\s*"0\.2\.1"') {
+            throw "Expected ShareX Rust v0.2.1 source."
+          }
           $classic = "legacy/ShareX.HelpersLib/Resources/ShareX_Icon.ico"
           $target = "crates/sharex-app/assets/ShareX.ico"
           Copy-Item -LiteralPath $classic -Destination $target -Force
           if ((Get-FileHash $classic).Hash -ne (Get-FileHash $target).Hash) {
             throw "Icon replacement verification failed."
           }
-          git diff --stat
 
       - name: Build and package Windows x64 portable
         shell: pwsh
         run: |
           & ./packaging/windows/package-windows.ps1 -Arch x64 -SkipSetup -OutputDir Output
-          $zip = Get-ChildItem Output -Filter "*-portable-x64.zip" | Select-Object -First 1
-          if (-not $zip) { throw "Portable archive missing." }
-          $newName = $zip.Name.Replace("-portable-x64.zip", "-classic-icon-portable-x64.zip")
+          if ($LASTEXITCODE -ne 0) { throw "Portable packaging failed." }
+          $zip = Get-ChildItem Output -Filter "ShareX-0.2.1-portable-x64.zip" | Select-Object -First 1
+          if (-not $zip) { throw "Expected v0.2.1 portable archive missing." }
+          $newName = "ShareX-0.2.1-classic-icon-portable-x64.zip"
           Rename-Item -LiteralPath $zip.FullName -NewName $newName
           Get-FileHash "Output/$newName" -Algorithm SHA256
 
       - name: Upload portable ZIP
         uses: actions/upload-artifact@v7
         with:
-          name: ShareX-Rust-classic-icon-portable-x64
-          path: Output/*-classic-icon-portable-x64.zip
+          name: ShareX-Rust-v0.2.1-classic-icon-portable-x64
+          path: Output/ShareX-0.2.1-classic-icon-portable-x64.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
