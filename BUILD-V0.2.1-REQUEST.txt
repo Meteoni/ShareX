@@ -1,0 +1,1 @@
+Build ShareX-Rust v0.2.1 from upstream commit 627a70ab401206906e086653bb52fe185df90690 with the original colored ShareX icon.
