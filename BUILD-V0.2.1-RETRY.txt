@@ -1,0 +1,1 @@
+Retry v0.2.1 build after correcting the location of the legacy ICO asset.
